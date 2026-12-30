@@ -57,26 +57,17 @@ class Microct_large_Dataset(Dataset):
             img0 = self.transform(img0)
             img1 = self.transform(img1)
         
-        # Training set setting, we randomized images and save into folders such as AA01, AA02, ..
-        if self.train == True:
-            img_path = pathlib.PurePath(img0_tuple[0])
-            #print("parent name", img_path.parent.name)
-            
-            random_label_train = img_path.parent.name
-            data0 = df_rock.loc[df_rock['Created_label'] == random_label_train]
-            data1 = df_rock.loc[df_rock['Created_label'] == random_label_train]
-            data0 = torch.tensor(data0.drop(columns=['Created_label']).values).float()
-            data1 = torch.tensor(data1.drop(columns=['Created_label']).values).float() 
+        def rock_properties(image_path):
+            label = pathlib.PurePath(image_path).parent.name
+            rows = df_rock.loc[df_rock['Created_label'] == label]
+            if len(rows) != 1:
+                raise ValueError(
+                    f"Expected one metadata row for {label!r}, found {len(rows)}"
+                )
+            return torch.tensor(rows.drop(columns=['Created_label']).values).float()
 
-        # Validation set setting
-        else:
-            img_path = pathlib.PurePath(img0_tuple[0])
-            #print("parent name", img_path.parent.name)
-            random_label_test = img_path.parent.name
-            data0 = df_rock.loc[df_rock['Created_label'] == random_label_test]
-            data1 = df_rock.loc[df_rock['Created_label'] == random_label_test]
-            data0 = torch.tensor(data0.drop(columns=['Created_label']).values).float()
-            data1 = torch.tensor(data1.drop(columns=['Created_label']).values).float()   
+        data0 = rock_properties(img0_tuple[0])
+        data1 = rock_properties(img1_tuple[0])
 
         # If the difference is less than 0.1, it's considered as similar 
         if (torch.sum(torch.abs((data0-data1)/data1)) < 0.1):
